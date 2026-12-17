@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Quicksand", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Quicksand", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-hand: "Caveat", Georgia, cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+}
+
+.bg-gingham-pink {
+  background-color: #fff6f9;
+  background-image:
+    linear-gradient(90deg, rgba(244, 168, 198, 0.16) 50%, transparent 50%),
+    linear-gradient(rgba(244, 168, 198, 0.16) 50%, transparent 50%);
+  background-size: 44px 44px;
+}
+
+.bg-grid-paper {
+  background-color: #fffafb;
+  background-image:
+    linear-gradient(to right, rgba(244, 182, 206, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 182, 206, 0.18) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 6s linear infinite;
+}
+
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 3.4s ease-in-out infinite;
+}
+
+@keyframes rose-sway {
+  0%, 100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+.animate-rose-sway {
+  animation: rose-sway 3.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

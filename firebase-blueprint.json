@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "BirthdayWish": {
+      "title": "BirthdayWish",
+      "description": "A shareable interactive birthday wish card with recipient details, photos, secret passcode, and music.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique shareable document ID",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Name of the birthday person",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Name of the wish creator",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Date of birth in YYYY-MM-DD format",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "passcode": {
+          "type": "string",
+          "description": "4-digit secret passcode to unlock the surprise",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^\\d{4}$"
+        },
+        "message": {
+          "type": "string",
+          "description": "Custom birthday wish message",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "description": "Photo 1 resized data URL or empty string",
+          "minLength": 0,
+          "maxLength": 160000
+        },
+        "secondaryPhotoDataUrl": {
+          "type": "string",
+          "description": "Photo 2 resized data URL or empty string",
+          "minLength": 0,
+          "maxLength": 160000
+        },
+        "photo3DataUrl": {
+          "type": "string",
+          "description": "Photo 3 resized data URL or empty string",
+          "minLength": 0,
+          "maxLength": 160000
+        },
+        "photo4DataUrl": {
+          "type": "string",
+          "description": "Photo 4 resized data URL or empty string",
+          "minLength": 0,
+          "maxLength": 160000
+        },
+        "photo5DataUrl": {
+          "type": "string",
+          "description": "Photo 5 resized data URL or empty string",
+          "minLength": 0,
+          "maxLength": 160000
+        },
+        "videoTitle": {
+          "type": "string",
+          "description": "Display title of the uploaded birthday video clip",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "videoChunkCount": {
+          "type": "integer",
+          "description": "Number of video chunk documents in the videoChunks subcollection"
+        },
+        "musicType": {
+          "type": "string",
+          "description": "Selected music source type",
+          "enum": ["preset", "upload", "none"]
+        },
+        "musicPresetId": {
+          "type": "string",
+          "description": "Built-in melody identifier when musicType is preset",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "musicTitle": {
+          "type": "string",
+          "description": "Display title of the selected or uploaded music track",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "audioChunkCount": {
+          "type": "integer",
+          "description": "Number of audio chunk documents in the audioChunks subcollection"
+        },
+        "theme": {
+          "type": "string",
+          "description": "Visual card theme style",
+          "enum": ["blush", "champagne", "midnight", "botanical"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "recipientName",
+        "senderName",
+        "dateOfBirth",
+        "passcode",
+        "message",
+        "photoDataUrl",
+        "secondaryPhotoDataUrl",
+        "photo3DataUrl",
+        "photo4DataUrl",
+        "photo5DataUrl",
+        "videoTitle",
+        "videoChunkCount",
+        "musicType",
+        "musicPresetId",
+        "musicTitle",
+        "audioChunkCount",
+        "theme",
+        "createdAt"
+      ]
+    },
+    "AudioChunk": {
+      "title": "AudioChunk",
+      "description": "Chunked base64 audio payload for custom uploaded birthday music.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Zero-based chunk index"
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Audio MIME type (e.g. audio/mpeg)",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "data": {
+          "type": "string",
+          "description": "Base64-encoded chunk segment",
+          "minLength": 1,
+          "maxLength": 650000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": ["index", "mimeType", "data", "createdAt"]
+    },
+    "VideoChunk": {
+      "title": "VideoChunk",
+      "description": "Chunked base64 video payload for an uploaded birthday video message.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Zero-based chunk index"
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Video MIME type (e.g. video/mp4)",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "data": {
+          "type": "string",
+          "description": "Base64-encoded chunk segment",
+          "minLength": 1,
+          "maxLength": 650000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": ["index", "mimeType", "data", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/wishes/{wishId}": {
+      "schema": {
+        "$ref": "#/entities/BirthdayWish"
+      },
+      "description": "Shareable birthday wish cards readable by exact link ID."
+    },
+    "/wishes/{wishId}/audioChunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/AudioChunk"
+      },
+      "description": "Ordered audio chunks belonging to a birthday wish with uploaded custom music."
+    },
+    "/wishes/{wishId}/videoChunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/VideoChunk"
+      },
+      "description": "Ordered video chunks belonging to a birthday wish with an uploaded video surprise."
+    }
+  }
+}

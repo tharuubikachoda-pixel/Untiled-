@@ -1,0 +1,6 @@
+{
+  "name": "WishCraft",
+  "description": "Create personalized birthday wishes with photo, date of birth, and music, share via instant links, and manage via an admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

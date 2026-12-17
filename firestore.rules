@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidChunkId(id) {
+      return id is string && id.size() >= 7 && id.size() <= 10 && id.matches('^chunk_[0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'rc9403670@gmail.com';
+    }
+
+    function isValidWish(data) {
+      return data.keys().hasAll([
+          'id',
+          'recipientName',
+          'senderName',
+          'dateOfBirth',
+          'passcode',
+          'message',
+          'photoDataUrl',
+          'secondaryPhotoDataUrl',
+          'photo3DataUrl',
+          'photo4DataUrl',
+          'photo5DataUrl',
+          'videoTitle',
+          'videoChunkCount',
+          'musicType',
+          'musicPresetId',
+          'musicTitle',
+          'audioChunkCount',
+          'theme',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'recipientName',
+          'senderName',
+          'dateOfBirth',
+          'passcode',
+          'message',
+          'photoDataUrl',
+          'secondaryPhotoDataUrl',
+          'photo3DataUrl',
+          'photo4DataUrl',
+          'photo5DataUrl',
+          'videoTitle',
+          'videoChunkCount',
+          'musicType',
+          'musicPresetId',
+          'musicTitle',
+          'audioChunkCount',
+          'theme',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80
+        && data.senderName is string && data.senderName.size() <= 80
+        && data.dateOfBirth is string && data.dateOfBirth.size() == 10 && data.dateOfBirth.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.passcode is string && data.passcode.size() == 4 && data.passcode.matches('^\\d{4}$')
+        && data.message is string && data.message.size() <= 600
+        && data.photoDataUrl is string && data.photoDataUrl.size() <= 160000
+        && data.secondaryPhotoDataUrl is string && data.secondaryPhotoDataUrl.size() <= 160000
+        && data.photo3DataUrl is string && data.photo3DataUrl.size() <= 160000
+        && data.photo4DataUrl is string && data.photo4DataUrl.size() <= 160000
+        && data.photo5DataUrl is string && data.photo5DataUrl.size() <= 160000
+        && data.videoTitle is string && data.videoTitle.size() <= 120
+        && data.videoChunkCount is int && data.videoChunkCount >= 0 && data.videoChunkCount <= 45
+        && data.musicType is string && data.musicType in ['preset', 'upload', 'none']
+        && data.musicPresetId is string && data.musicPresetId.size() <= 40
+        && data.musicTitle is string && data.musicTitle.size() <= 120
+        && data.audioChunkCount is int && data.audioChunkCount >= 0 && data.audioChunkCount <= 12
+        && ((data.musicType == 'upload' && data.audioChunkCount >= 1) || (data.musicType != 'upload' && data.audioChunkCount == 0))
+        && ((data.musicType == 'preset' && data.musicPresetId.size() >= 1) || data.musicType != 'preset')
+        && data.theme is string && data.theme in ['blush', 'champagne', 'midnight', 'botanical']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAudioChunk(data) {
+      return data.keys().hasAll(['index', 'mimeType', 'data', 'createdAt'])
+        && data.keys().hasOnly(['index', 'mimeType', 'data', 'createdAt'])
+        && data.index is int && data.index >= 0 && data.index <= 11
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 60
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 650000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVideoChunk(data) {
+      return data.keys().hasAll(['index', 'mimeType', 'data', 'createdAt'])
+        && data.keys().hasOnly(['index', 'mimeType', 'data', 'createdAt'])
+        && data.index is int && data.index >= 0 && data.index <= 44
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 60
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 650000
+        && data.createdAt is timestamp;
+    }
+
+    match /wishes/{wishId} {
+      allow get: if isValidId(wishId);
+      allow list: if isAdmin();
+      allow create: if isValidId(wishId)
+        && isValidWish(incoming())
+        && incoming().id == wishId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(wishId)
+        && isValidWish(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'recipientName',
+          'senderName',
+          'dateOfBirth',
+          'passcode',
+          'message',
+          'theme'
+        ]);
+      allow delete: if isAdmin() && isValidId(wishId);
+
+      match /audioChunks/{chunkId} {
+        allow get: if isValidId(wishId) && isValidChunkId(chunkId);
+        allow list: if false;
+        allow create: if isValidId(wishId)
+          && isValidChunkId(chunkId)
+          && isValidAudioChunk(incoming())
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/wishes/$(wishId));
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(wishId) && isValidChunkId(chunkId);
+      }
+
+      match /videoChunks/{chunkId} {
+        allow get: if isValidId(wishId) && isValidChunkId(chunkId);
+        allow list: if false;
+        allow create: if isValidId(wishId)
+          && isValidChunkId(chunkId)
+          && isValidVideoChunk(incoming())
+          && incoming().createdAt == request.time
+          && (
+            existsAfter(/databases/$(database)/documents/wishes/$(wishId))
+            || (
+              exists(/databases/$(database)/documents/wishes/$(wishId))
+              && incoming().index < get(/databases/$(database)/documents/wishes/$(wishId)).data.videoChunkCount
+            )
+          );
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(wishId) && isValidChunkId(chunkId);
+      }
+    }
+  }
+}
